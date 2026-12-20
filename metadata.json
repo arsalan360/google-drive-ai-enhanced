@@ -1,0 +1,6 @@
+{
+  "name": "VaultDrive",
+  "description": "Cloud file storage workspace with chunked uploads, SHA-256 deduplication, client-side AES-GCM encryption, expiring share links, version diffs, and a policy-gated AI File Copilot.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
