@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   Eraser,
   Flame,
+  Radar,
 } from 'lucide-react';
 import {
   apiCreateShareLink,
@@ -53,6 +54,7 @@ interface InspectorPanelProps {
   onClose: () => void;
   onMutated: (msg?: string) => void;
   onUploadNewVersion: (target: { id: number; name: string }) => void;
+  onAnalyzeWithRadar?: (fileId: number) => void;
 }
 
 export function InspectorPanel({
@@ -61,6 +63,7 @@ export function InspectorPanel({
   onClose,
   onMutated,
   onUploadNewVersion,
+  onAnalyzeWithRadar,
 }: InspectorPanelProps) {
   const [tab, setTab] = useState<'details' | 'versions' | 'sharing'>('details');
   const [loading, setLoading] = useState(false);
@@ -411,6 +414,23 @@ export function InspectorPanel({
                     {scanning ? 'Scanning...' : 'Scan for PII'}
                   </button>
                 )}
+                {!file.isEncrypted &&
+                  onAnalyzeWithRadar &&
+                  !file.isTrashed &&
+                  (file.mimeType === 'application/pdf' ||
+                    file.mimeType.startsWith('text/') ||
+                    file.mimeType === 'application/json' ||
+                    /\.(pdf|txt|md|markdown|csv|json|ts|tsx|js|jsx|py|sql|yml|yaml|xml|html|css)$/i.test(
+                      file.name,
+                    )) && (
+                    <button
+                      onClick={() => onAnalyzeWithRadar(file.id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border border-[#0B57D0]/30 bg-[#EDF2FC] dark:bg-[#004A77]/40 text-[#0B57D0] dark:text-[#C2E7FF] hover:bg-[#D3E3FD] dark:hover:bg-[#004A77]/70 whitespace-nowrap"
+                    >
+                      <Radar className="w-3.5 h-3.5" />
+                      Action Radar
+                    </button>
+                  )}
               </div>
 
               {integrity && (

@@ -599,3 +599,265 @@ export async function apiApplyOrganize(
   });
   return readJson(res);
 }
+
+// ---------------- AI Action Radar API ----------------
+
+export type ActionTaskCategory = 'TASK' | 'ASSIGNMENT' | 'DEADLINE' | 'MEETING' | 'REQUIREMENT';
+export type ActionTaskStatus = 'PENDING' | 'COMPLETED';
+export type ActionTaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
+export type DateConfidence = 'EXACT' | 'RELATIVE' | 'MISSING';
+export type ExtractionOrigin = 'DOCUMENT_FACT' | 'AI_SUGGESTION';
+export type DeadlineBucket = 'COMPLETED' | 'OVERDUE' | 'DUE_SOON' | 'UPCOMING' | 'UNDATED';
+
+export interface RadarDateDiscovery {
+  date: string | null;
+  dateLabel: string;
+  confidence: DateConfidence;
+  label: string;
+  pageNumber: number | null;
+  quote: string;
+  origin: ExtractionOrigin;
+}
+
+export interface RadarMeetingDiscovery {
+  title: string;
+  dateTime: string | null;
+  dateLabel: string;
+  participants: string[];
+  pageNumber: number | null;
+  quote: string;
+  origin: ExtractionOrigin;
+}
+
+export interface RadarRequirementDiscovery {
+  requirement: string;
+  priority: ActionTaskPriority;
+  pageNumber: number | null;
+  quote: string;
+  origin: ExtractionOrigin;
+}
+
+export interface RadarCandidateTask {
+  tempId: string;
+  title: string;
+  description: string;
+  category: ActionTaskCategory;
+  priority: ActionTaskPriority;
+  dueDate: string | null;
+  dueDateLabel: string | null;
+  dateConfidence: DateConfidence;
+  origin: ExtractionOrigin;
+  sourcePageNumber: number | null;
+  sourceQuote: string | null;
+  dedupFingerprint: string;
+  isDuplicate: boolean;
+  duplicateTaskId: number | null;
+}
+
+export interface RadarConflictAlert {
+  id: string;
+  severity: 'HIGH';
+  title: string;
+  summary: string;
+  entries: Array<{
+    taskId: number;
+    fileId: number | null;
+    sourceFileName: string;
+    sourcePageNumber: number | null;
+    title: string;
+    dueDate: string;
+  }>;
+}
+
+export interface RadarOverloadWeek {
+  weekStart: string;
+  weekEnd: string;
+  label: string;
+  taskCount: number;
+  highPriorityCount: number;
+  tasks: Array<{
+    id: number;
+    title: string;
+    dueDate: string;
+    priority: ActionTaskPriority;
+    category: ActionTaskCategory;
+    sourceFileName: string;
+  }>;
+}
+
+export interface RadarScanDiff {
+  previousScanId: string;
+  previousScanDate: string;
+  isNewFileVersion: boolean;
+  added: Array<{ title: string; dueDate: string | null; category: ActionTaskCategory }>;
+  removed: Array<{ title: string; dueDate: string | null; category: ActionTaskCategory }>;
+  dateChanged: Array<{ title: string; oldDueDate: string | null; newDueDate: string | null }>;
+  unchangedCount: number;
+}
+
+export interface RadarScanRecord {
+  id: string;
+  fileId: number;
+  fileName: string;
+  summary: string;
+  importantDates: RadarDateDiscovery[];
+  meetings: RadarMeetingDiscovery[];
+  requirements: RadarRequirementDiscovery[];
+  candidateTasks: RadarCandidateTask[];
+  scanDiff?: RadarScanDiff | null;
+  status: 'PREVIEW' | 'REVIEWED' | 'FAILED';
+  model: string;
+  createdAt: string;
+}
+
+export interface ActionTaskRecord {
+  id: number;
+  fileId: number | null;
+  scanId: string | null;
+  title: string;
+  description: string;
+  category: ActionTaskCategory;
+  status: ActionTaskStatus;
+  priority: ActionTaskPriority;
+  dueDate: string | null;
+  dueDateLabel: string | null;
+  dateConfidence: DateConfidence;
+  origin: ExtractionOrigin;
+  sourceFileName: string;
+  sourcePageNumber: number | null;
+  sourceQuote: string | null;
+  calendarEventId?: string | null;
+  calendarHtmlLink?: string | null;
+  calendarSyncedAt?: string | null;
+  deadlineBucket: DeadlineBucket;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RadarOverviewResponse {
+  metrics: {
+    totalTasks: number;
+    upcomingCount: number;
+    pendingCount: number;
+    completedCount: number;
+    overdueCount: number;
+    dueSoonCount: number;
+    undatedCount: number;
+    upcomingDeadlinesCount: number;
+    importantDatesCount: number;
+    scansCount: number;
+    factCount: number;
+    suggestionCount: number;
+    conflictCount: number;
+    overloadWeekCount: number;
+    calendarSyncedCount: number;
+  };
+  categoryCounts: Array<{
+    category: ActionTaskCategory;
+    pending: number;
+    completed: number;
+    total: number;
+  }>;
+  conflicts: RadarConflictAlert[];
+  overloadWeeks: RadarOverloadWeek[];
+  upcomingTasks: ActionTaskRecord[];
+  pendingTasks: ActionTaskRecord[];
+  completedTasks: ActionTaskRecord[];
+  importantDates: Array<
+    RadarDateDiscovery & { id: string; fileId: number; fileName: string }
+  >;
+  recentDiscoveries: Array<{
+    id: string;
+    fileId: number;
+    fileName: string;
+    summary: string;
+    status: 'PREVIEW' | 'REVIEWED' | 'FAILED';
+    tasksFound: number;
+    datesFound: number;
+    meetingsFound: number;
+    requirementsFound: number;
+    createdAt: string;
+    pendingCandidates?: RadarCandidateTask[];
+    scanDiff?: RadarScanDiff | null;
+    importantDates: RadarDateDiscovery[];
+    meetings: RadarMeetingDiscovery[];
+    requirements: RadarRequirementDiscovery[];
+  }>;
+  supportedFiles: Array<{
+    id: number;
+    name: string;
+    mimeType: string;
+    sizeBytes: number;
+    isPdf: boolean;
+    updatedAt: string;
+  }>;
+  tasks: ActionTaskRecord[];
+}
+
+export async function apiGetRadarOverview(): Promise<RadarOverviewResponse> {
+  const res = await authFetch('/api/radar/overview');
+  return readJson<RadarOverviewResponse>(res);
+}
+
+export async function apiScanRadarDocument(fileId: number): Promise<{ scan: RadarScanRecord }> {
+  const res = await authFetch(`/api/radar/scan/${fileId}`, { method: 'POST' });
+  return readJson<{ scan: RadarScanRecord }>(res);
+}
+
+export async function apiConfirmRadarTasks(body: {
+  scanId: string;
+  tasks: Array<{
+    title: string;
+    description: string;
+    category: ActionTaskCategory;
+    priority: ActionTaskPriority;
+    dueDate?: string | null;
+    dueDateLabel?: string | null;
+    dateConfidence: DateConfidence;
+    origin: ExtractionOrigin;
+    sourcePageNumber?: number | null;
+    sourceQuote?: string | null;
+  }>;
+}): Promise<{ savedTasks: ActionTaskRecord[]; savedCount: number; skippedDuplicates: number }> {
+  const res = await authFetch('/api/radar/confirm', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return readJson(res);
+}
+
+export async function apiUpdateRadarTask(
+  taskId: number,
+  body: {
+    title?: string;
+    description?: string;
+    category?: ActionTaskCategory;
+    status?: ActionTaskStatus;
+    priority?: ActionTaskPriority;
+    dueDate?: string | null;
+    dueDateLabel?: string | null;
+  },
+): Promise<{ task: ActionTaskRecord }> {
+  const res = await authFetch(`/api/radar/tasks/${taskId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+  return readJson(res);
+}
+
+export async function apiDeleteRadarTask(taskId: number): Promise<{ deleted: boolean }> {
+  const res = await authFetch(`/api/radar/tasks/${taskId}`, { method: 'DELETE' });
+  return readJson(res);
+}
+
+export async function apiRecordCalendarSync(
+  taskId: number,
+  body: { eventId: string; htmlLink?: string | null },
+): Promise<{ task: ActionTaskRecord }> {
+  const res = await authFetch(`/api/radar/tasks/${taskId}/calendar-sync`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return readJson(res);
+}

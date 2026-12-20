@@ -20,11 +20,16 @@ import {
   idParamSchema,
   initUploadSchema,
   listQuerySchema,
+  radarCalendarSyncSchema,
+  radarConfirmSchema,
+  radarListQuerySchema,
+  radarUpdateTaskSchema,
   updateFileSchema,
   updateFolderSchema,
   updateRoleSchema,
 } from './src/server/domain/validation.ts';
 import { requireAdmin, requireAuth, type AuthRequest } from './src/server/middleware/auth.ts';
+import { actionRadarService } from './src/server/services/actionRadarService.ts';
 import { auditService } from './src/server/services/auditService.ts';
 import { copilotService } from './src/server/services/copilotService.ts';
 import { driveService } from './src/server/services/driveService.ts';
@@ -535,6 +540,78 @@ app.post(
   asyncHandler(async (req, res) => {
     const { moves } = applyOrganizeSchema.parse(req.body);
     const result = await graphService.applyOrganization(req.appUser!, moves);
+    res.json(result);
+  }),
+);
+
+// ---------------- AI Action Radar ----------------
+app.get(
+  '/api/radar/overview',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const overview = await actionRadarService.getOverview(req.appUser!);
+    res.json(overview);
+  }),
+);
+
+app.get(
+  '/api/radar/tasks',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const filters = radarListQuerySchema.parse(req.query);
+    const tasks = await actionRadarService.listTasks(req.appUser!, filters);
+    res.json({ tasks });
+  }),
+);
+
+app.post(
+  '/api/radar/scan/:fileId',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const fileId = idParamSchema.parse(req.params.fileId);
+    const result = await actionRadarService.previewScan(req.appUser!, fileId);
+    res.status(201).json(result);
+  }),
+);
+
+app.post(
+  '/api/radar/confirm',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const input = radarConfirmSchema.parse(req.body);
+    const result = await actionRadarService.confirmScanTasks(req.appUser!, input);
+    res.status(201).json(result);
+  }),
+);
+
+app.patch(
+  '/api/radar/tasks/:id',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const taskId = idParamSchema.parse(req.params.id);
+    const input = radarUpdateTaskSchema.parse(req.body);
+    const task = await actionRadarService.updateTask(req.appUser!, taskId, input);
+    res.json({ task });
+  }),
+);
+
+app.post(
+  '/api/radar/tasks/:id/calendar-sync',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const taskId = idParamSchema.parse(req.params.id);
+    const input = radarCalendarSyncSchema.parse(req.body);
+    const task = await actionRadarService.recordCalendarSync(req.appUser!, taskId, input);
+    res.json({ task });
+  }),
+);
+
+app.delete(
+  '/api/radar/tasks/:id',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const taskId = idParamSchema.parse(req.params.id);
+    const result = await actionRadarService.deleteTask(req.appUser!, taskId);
     res.json(result);
   }),
 );

@@ -19,6 +19,295 @@
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes gdrive-rim-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gdrive-sheen-sweep {
+  0%, 62% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  70% {
+    opacity: 0.7;
+  }
+  88% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0.15;
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.new-btn-3d-stage {
+  perspective: 650px;
+}
+
+.new-btn-3d {
+  --mx: 50%;
+  --my: 25%;
+  --rx: 0deg;
+  --ry: 0deg;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 1rem;
+  padding: 1.5px;
+  overflow: hidden;
+  box-shadow:
+    0 3px 0 rgba(11, 87, 208, 0.14),
+    0 6px 14px rgba(11, 87, 208, 0.16),
+    0 12px 24px -6px rgba(60, 64, 67, 0.24);
+}
+
+.dark .new-btn-3d {
+  box-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.55),
+    0 8px 18px rgba(11, 87, 208, 0.22),
+    0 14px 28px -6px rgba(0, 0, 0, 0.65);
+}
+
+.new-btn-3d:hover,
+.new-btn-3d[data-open="true"] {
+  box-shadow:
+    0 4px 0 rgba(11, 87, 208, 0.22),
+    0 10px 22px rgba(66, 133, 244, 0.28),
+    0 18px 34px -8px rgba(60, 64, 67, 0.32);
+}
+
+.dark .new-btn-3d:hover,
+.dark .new-btn-3d[data-open="true"] {
+  box-shadow:
+    0 4px 0 rgba(0, 0, 0, 0.68),
+    0 12px 26px rgba(168, 199, 250, 0.28),
+    0 20px 36px -8px rgba(0, 0, 0, 0.78);
+}
+
+.new-btn-3d:active {
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateY(2px) scale(0.985);
+  box-shadow:
+    0 1px 0 rgba(11, 87, 208, 0.2),
+    0 3px 8px rgba(66, 133, 244, 0.24);
+}
+
+.new-btn-3d-rim {
+  position: absolute;
+  inset: -60%;
+  background: conic-gradient(
+    from 0deg,
+    #4285f4 0deg,
+    #a8c7fa 60deg,
+    #34a853 120deg,
+    #fbbc05 200deg,
+    #ea4335 280deg,
+    #4285f4 360deg
+  );
+  opacity: 0.58;
+  animation: gdrive-rim-spin 5.5s linear infinite;
+  transition: opacity 220ms ease;
+}
+
+.new-btn-3d:hover .new-btn-3d-rim,
+.new-btn-3d[data-open="true"] .new-btn-3d-rim {
+  opacity: 0.95;
+}
+
+.new-btn-3d-face {
+  position: relative;
+  border-radius: calc(1rem - 1.5px);
+  background: linear-gradient(165deg, #ffffff 0%, #f4f7fd 55%, #e8effc 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 4px rgba(11, 87, 208, 0.08);
+  overflow: hidden;
+}
+
+.dark .new-btn-3d-face {
+  background: linear-gradient(165deg, #35383c 0%, #26292d 55%, #1c1e22 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.2),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.new-btn-3d-spot {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    90px circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.82),
+    rgba(168, 199, 250, 0.24) 45%,
+    transparent 75%
+  );
+  opacity: 0.55;
+  transition: opacity 200ms ease;
+}
+
+.dark .new-btn-3d-spot {
+  background: radial-gradient(
+    90px circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.26),
+    rgba(168, 199, 250, 0.14) 45%,
+    transparent 75%
+  );
+  opacity: 0.65;
+}
+
+.new-btn-3d:hover .new-btn-3d-spot {
+  opacity: 1;
+}
+
+.new-btn-3d-sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 100%
+  );
+  animation: gdrive-sheen-sweep 5.2s ease-in-out infinite;
+}
+
+.dark .new-btn-3d-sheen {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+}
+
+.new-btn-3d-content {
+  position: relative;
+  transform: translateZ(10px);
+}
+
+.signout-btn-3d {
+  --mx: 50%;
+  --my: 25%;
+  --rx: 0deg;
+  --ry: 0deg;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 9999px;
+  padding: 1.5px;
+  overflow: hidden;
+  box-shadow:
+    0 2px 0 rgba(217, 48, 37, 0.14),
+    0 4px 12px rgba(217, 48, 37, 0.12),
+    0 6px 14px -4px rgba(60, 64, 67, 0.2);
+}
+
+.dark .signout-btn-3d {
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.55),
+    0 6px 16px rgba(242, 139, 130, 0.18),
+    0 10px 20px -6px rgba(0, 0, 0, 0.65);
+}
+
+.signout-btn-3d:hover {
+  box-shadow:
+    0 3px 0 rgba(217, 48, 37, 0.22),
+    0 8px 18px rgba(234, 67, 53, 0.24),
+    0 12px 24px -6px rgba(60, 64, 67, 0.28);
+}
+
+.dark .signout-btn-3d:hover {
+  box-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.68),
+    0 10px 22px rgba(242, 139, 130, 0.28),
+    0 14px 26px -6px rgba(0, 0, 0, 0.78);
+}
+
+.signout-btn-3d:active {
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateY(1.5px) scale(0.975);
+  box-shadow:
+    0 1px 0 rgba(217, 48, 37, 0.2),
+    0 3px 8px rgba(234, 67, 53, 0.2);
+}
+
+.signout-btn-3d-rim {
+  position: absolute;
+  inset: -80%;
+  background: conic-gradient(
+    from 90deg,
+    #ea4335 0deg,
+    #fbbc05 90deg,
+    #ffffff 150deg,
+    #4285f4 230deg,
+    #ea4335 360deg
+  );
+  opacity: 0.5;
+  animation: gdrive-rim-spin 6.2s linear infinite;
+  transition: opacity 220ms ease;
+}
+
+.signout-btn-3d:hover .signout-btn-3d-rim {
+  opacity: 0.95;
+}
+
+.signout-btn-3d-face {
+  position: relative;
+  border-radius: 9999px;
+  background: linear-gradient(165deg, #ffffff 0%, #fcf8f8 55%, #f9ecec 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 3px rgba(217, 48, 37, 0.08);
+  overflow: hidden;
+}
+
+.dark .signout-btn-3d-face {
+  background: linear-gradient(165deg, #332c2d 0%, #242022 55%, #1c191b 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 4px rgba(0, 0, 0, 0.5);
+}
+
+.signout-btn-3d-spot {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    70px circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.8),
+    rgba(234, 67, 53, 0.18) 45%,
+    transparent 75%
+  );
+  opacity: 0.5;
+  transition: opacity 200ms ease;
+}
+
+.dark .signout-btn-3d-spot {
+  background: radial-gradient(
+    70px circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.24),
+    rgba(242, 139, 130, 0.18) 45%,
+    transparent 75%
+  );
+  opacity: 0.6;
+}
+
+.signout-btn-3d:hover .signout-btn-3d-spot {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

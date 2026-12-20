@@ -6,6 +6,7 @@ import {
   Sparkles,
   Network,
   ShieldAlert,
+  Radar,
   ScrollText,
   BarChart3,
   FileText,
@@ -27,6 +28,7 @@ interface CommandPaletteProps {
       | 'recent'
       | 'trash'
       | 'copilot'
+      | 'radar'
       | 'graph'
       | 'security'
       | 'telemetry'
@@ -62,6 +64,7 @@ export function CommandPalette({
   const actions = [
     { id: 'upload', label: 'Upload file (chunked + SHA-256)', icon: Upload, run: onUpload },
     { id: 'folder', label: 'Create new folder', icon: FolderPlus, run: onNewFolder },
+    { id: 'radar', label: 'Open AI Action Radar', icon: Radar, run: () => onNavigate('radar') },
     { id: 'graph', label: 'Open Knowledge Graph', icon: Network, run: () => onNavigate('graph') },
     {
       id: 'security',

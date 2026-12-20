@@ -106,3 +106,57 @@ export const applyOrganizeSchema = z.object({
     .min(1)
     .max(200),
 });
+
+export const radarConfirmSchema = z.object({
+  scanId: z.string().uuid(),
+  tasks: z
+    .array(
+      z.object({
+        title: z.string().trim().min(2).max(180),
+        description: z.string().trim().max(600).default(''),
+        category: z.enum(['TASK', 'ASSIGNMENT', 'DEADLINE', 'MEETING', 'REQUIREMENT']).default('TASK'),
+        priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).default('MEDIUM'),
+        dueDate: z.string().nullable().optional(),
+        dueDateLabel: z.string().trim().max(100).nullable().optional(),
+        dateConfidence: z.enum(['EXACT', 'RELATIVE', 'MISSING']).default('MISSING'),
+        origin: z.enum(['DOCUMENT_FACT', 'AI_SUGGESTION']).default('DOCUMENT_FACT'),
+        sourcePageNumber: z.number().int().min(1).max(5000).nullable().optional(),
+        sourceQuote: z.string().trim().max(400).nullable().optional(),
+      }),
+    )
+    .max(100),
+});
+
+export const radarUpdateTaskSchema = z.object({
+  title: z.string().trim().min(2).max(180).optional(),
+  description: z.string().trim().max(600).optional(),
+  category: z.enum(['TASK', 'ASSIGNMENT', 'DEADLINE', 'MEETING', 'REQUIREMENT']).optional(),
+  status: z.enum(['PENDING', 'COMPLETED']).optional(),
+  priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
+  dueDate: z.string().nullable().optional(),
+  dueDateLabel: z.string().trim().max(100).nullable().optional(),
+});
+
+export const radarListQuerySchema = z.object({
+  status: z.enum(['ALL', 'PENDING', 'COMPLETED']).default('ALL'),
+  category: z
+    .enum(['ALL', 'TASK', 'ASSIGNMENT', 'DEADLINE', 'MEETING', 'REQUIREMENT'])
+    .default('ALL'),
+  origin: z.enum(['ALL', 'DOCUMENT_FACT', 'AI_SUGGESTION']).default('ALL'),
+  fileId: z.coerce.number().int().positive().optional(),
+  search: z.string().max(160).optional(),
+});
+
+export const radarCalendarSyncSchema = z.object({
+  eventId: z.string().trim().min(1).max(256),
+  htmlLink: z
+    .string()
+    .trim()
+    .url()
+    .max(600)
+    .refine((u) => u.startsWith('https://www.google.com/calendar/') || u.startsWith('https://calendar.google.com/'), {
+      message: 'Calendar link must be a valid Google Calendar URL.',
+    })
+    .nullable()
+    .optional(),
+});

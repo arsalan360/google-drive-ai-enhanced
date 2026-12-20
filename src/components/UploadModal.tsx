@@ -7,12 +7,21 @@ import {
 } from '../lib/api.ts';
 import { formatBytes, formatShortSha } from '../lib/format.ts';
 
+export interface UploadedFileInfo {
+  id: number;
+  name: string;
+  mimeType: string;
+  isEncrypted: boolean;
+  versionNumber: number;
+  isNewVersion: boolean;
+}
+
 interface UploadModalProps {
   open: boolean;
   folderId: number | null;
   targetFile?: { id: number; name: string } | null;
   onClose: () => void;
-  onUploaded: (summary: string) => void;
+  onUploaded: (summary: string, uploaded?: UploadedFileInfo) => void;
 }
 
 export function UploadModal({
@@ -102,6 +111,14 @@ export function UploadModal({
           : '';
       onUploaded(
         `Uploaded ${result.file.name} v${result.versionNumber}${dedupMsg}${nearMsg}${riskMsg}`,
+        {
+          id: result.file.id,
+          name: result.file.name,
+          mimeType: result.file.mimeType,
+          isEncrypted: result.file.isEncrypted,
+          versionNumber: result.versionNumber,
+          isNewVersion: Boolean(targetFile),
+        },
       );
       resetAndClose();
     } catch (err: unknown) {

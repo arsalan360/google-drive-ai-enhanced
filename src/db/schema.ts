@@ -305,3 +305,135 @@ export const fileVersionsRelations = relations(fileVersions, ({ one }) => ({
   blob: one(blobs, { fields: [fileVersions.blobId], references: [blobs.id] }),
   uploader: one(users, { fields: [fileVersions.uploadedById], references: [users.id] }),
 }));
+
+// ---------------- AI Action Radar Tables ----------------
+
+export type ActionTaskCategory = 'TASK' | 'ASSIGNMENT' | 'DEADLINE' | 'MEETING' | 'REQUIREMENT';
+export type ActionTaskStatus = 'PENDING' | 'COMPLETED';
+export type ActionTaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
+export type DateConfidence = 'EXACT' | 'RELATIVE' | 'MISSING';
+export type ExtractionOrigin = 'DOCUMENT_FACT' | 'AI_SUGGESTION';
+
+export interface RadarDateDiscovery {
+  date: string | null;
+  dateLabel: string;
+  confidence: DateConfidence;
+  label: string;
+  pageNumber: number | null;
+  quote: string;
+  origin: ExtractionOrigin;
+}
+
+export interface RadarMeetingDiscovery {
+  title: string;
+  dateTime: string | null;
+  dateLabel: string;
+  participants: string[];
+  pageNumber: number | null;
+  quote: string;
+  origin: ExtractionOrigin;
+}
+
+export interface RadarRequirementDiscovery {
+  requirement: string;
+  priority: ActionTaskPriority;
+  pageNumber: number | null;
+  quote: string;
+  origin: ExtractionOrigin;
+}
+
+export interface RadarCandidateTask {
+  tempId: string;
+  title: string;
+  description: string;
+  category: ActionTaskCategory;
+  priority: ActionTaskPriority;
+  dueDate: string | null;
+  dueDateLabel: string | null;
+  dateConfidence: DateConfidence;
+  origin: ExtractionOrigin;
+  sourcePageNumber: number | null;
+  sourceQuote: string | null;
+  dedupFingerprint: string;
+  isDuplicate: boolean;
+  duplicateTaskId: number | null;
+}
+
+export const radarScans = pgTable(
+  'radar_scans',
+  {
+    id: text('id').primaryKey(),
+    userId: integer('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    fileId: integer('file_id')
+      .references(() => files.id, { onDelete: 'cascade' })
+      .notNull(),
+    fileName: text('file_name').notNull(),
+    fileVersionId: integer('file_version_id'),
+    fileSha256: text('file_sha256').notNull(),
+    summary: text('summary').notNull(),
+    importantDates: jsonb('important_dates').$type<RadarDateDiscovery[]>().notNull().default([]),
+    meetings: jsonb('meetings').$type<RadarMeetingDiscovery[]>().notNull().default([]),
+    requirements: jsonb('requirements').$type<RadarRequirementDiscovery[]>().notNull().default([]),
+    candidateTasks: jsonb('candidate_tasks').$type<RadarCandidateTask[]>().notNull().default([]),
+    status: text('status')
+      .$type<'PREVIEW' | 'REVIEWED' | 'FAILED'>()
+      .notNull()
+      .default('PREVIEW'),
+    model: text('model').notNull().default('gemini-helium'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('radar_scans_user_idx').on(table.userId),
+    index('radar_scans_file_idx').on(table.fileId),
+  ],
+);
+
+export const actionTasks = pgTable(
+  'action_tasks',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    fileId: integer('file_id').references(() => files.id, { onDelete: 'set null' }),
+    scanId: text('scan_id').references(() => radarScans.id, { onDelete: 'set null' }),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    category: text('category').$type<ActionTaskCategory>().notNull().default('TASK'),
+    status: text('status').$type<ActionTaskStatus>().notNull().default('PENDING'),
+    priority: text('priority').$type<ActionTaskPriority>().notNull().default('MEDIUM'),
+    dueDate: timestamp('due_date'),
+    dueDateLabel: text('due_date_label'),
+    dateConfidence: text('date_confidence').$type<DateConfidence>().notNull().default('MISSING'),
+    origin: text('origin').$type<ExtractionOrigin>().notNull().default('DOCUMENT_FACT'),
+    sourceFileName: text('source_file_name').notNull(),
+    sourcePageNumber: integer('source_page_number'),
+    sourceQuote: text('source_quote'),
+    dedupFingerprint: text('dedup_fingerprint').notNull(),
+    calendarEventId: text('calendar_event_id'),
+    calendarHtmlLink: text('calendar_html_link'),
+    calendarSyncedAt: timestamp('calendar_synced_at'),
+    completedAt: timestamp('completed_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('action_tasks_user_dedup_idx').on(table.userId, table.dedupFingerprint),
+    index('action_tasks_user_status_idx').on(table.userId, table.status),
+    index('action_tasks_user_due_idx').on(table.userId, table.dueDate),
+  ],
+);
+
+export const radarScansRelations = relations(radarScans, ({ one, many }) => ({
+  user: one(users, { fields: [radarScans.userId], references: [users.id] }),
+  file: one(files, { fields: [radarScans.fileId], references: [files.id] }),
+  tasks: many(actionTasks),
+}));
+
+export const actionTasksRelations = relations(actionTasks, ({ one }) => ({
+  user: one(users, { fields: [actionTasks.userId], references: [users.id] }),
+  file: one(files, { fields: [actionTasks.fileId], references: [files.id] }),
+  scan: one(radarScans, { fields: [actionTasks.scanId], references: [radarScans.id] }),
+}));

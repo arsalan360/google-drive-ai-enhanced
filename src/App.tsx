@@ -13,14 +13,13 @@ import {
   BarChart3,
   Network,
   ShieldAlert,
-  Plus,
+  Radar,
   Search,
   Upload,
   FolderPlus,
   Lock,
   LayoutGrid,
   List,
-  LogOut,
   Sun,
   Moon,
   ChevronRight,
@@ -29,7 +28,7 @@ import {
   X,
   Command,
 } from 'lucide-react';
-import { auth, logOut, signInWithGoogle } from './lib/firebase.ts';
+import { auth, formatAuthError, logOut, signInWithGoogle } from './lib/firebase.ts';
 import {
   apiCreateFolder,
   apiDeleteFile,
@@ -56,7 +55,7 @@ import {
 } from './lib/format.ts';
 import { GoogleDriveLogo } from './components/GoogleDriveLogo.tsx';
 import { PublicShareView } from './components/PublicShareView.tsx';
-import { UploadModal } from './components/UploadModal.tsx';
+import { UploadModal, type UploadedFileInfo } from './components/UploadModal.tsx';
 import { InspectorPanel } from './components/InspectorPanel.tsx';
 import { CopilotView } from './components/CopilotView.tsx';
 import { TelemetryView } from './components/TelemetryView.tsx';
@@ -64,6 +63,10 @@ import { AuditLogsView } from './components/AuditLogsView.tsx';
 import { KnowledgeGraphView } from './components/KnowledgeGraphView.tsx';
 import { SecurityCenterView } from './components/SecurityCenterView.tsx';
 import { CommandPalette } from './components/CommandPalette.tsx';
+import { ActionRadarView } from './components/ActionRadarView.tsx';
+import { SourceViewerModal, type SourceViewerTarget } from './components/SourceViewerModal.tsx';
+import { NewButton3D } from './components/NewButton3D.tsx';
+import { SignOutButton3D } from './components/SignOutButton3D.tsx';
 
 type NavSection =
   | 'my-drive'
@@ -71,6 +74,7 @@ type NavSection =
   | 'starred'
   | 'recent'
   | 'trash'
+  | 'radar'
   | 'graph'
   | 'security'
   | 'copilot'
@@ -137,6 +141,9 @@ export default function App() {
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [radarTargetFileId, setRadarTargetFileId] = useState<number | null>(null);
+  const [sourceViewerTarget, setSourceViewerTarget] = useState<SourceViewerTarget | null>(null);
+  const [pendingRadarPrompt, setPendingRadarPrompt] = useState<UploadedFileInfo | null>(null);
 
   // Global Cmd/Ctrl + K shortcut for Command Palette
   useEffect(() => {
@@ -241,7 +248,7 @@ export default function App() {
     try {
       await signInWithGoogle();
     } catch (err: unknown) {
-      setAuthError(err instanceof Error ? err.message : 'Sign-in cancelled or failed.');
+      setAuthError(formatAuthError(err));
     } finally {
       setSigningIn(false);
     }
@@ -343,6 +350,7 @@ export default function App() {
   ];
 
   const smartItems: Array<{ id: NavSection; label: string; icon: typeof Sparkles }> = [
+    { id: 'radar', label: 'AI Action Radar', icon: Radar },
     { id: 'graph', label: 'Knowledge Graph', icon: Network },
     { id: 'security', label: 'Security Guard', icon: ShieldAlert },
     { id: 'copilot', label: 'AI Copilot', icon: Sparkles },
@@ -387,6 +395,7 @@ export default function App() {
     starred: 'Starred',
     recent: 'Recent',
     trash: 'Trash',
+    radar: 'AI Action Radar',
     graph: 'Knowledge Graph',
     security: 'Security Guard',
     copilot: 'AI Copilot',
@@ -429,15 +438,12 @@ export default function App() {
           </button>
         </div>
 
-        {/* Elevated white Google Drive "+ New" button */}
+        {/* 3D Lit Google Drive "+ New" button */}
         <div className="px-4 pb-3 relative">
-          <button
+          <NewButton3D
+            open={newMenuOpen}
             onClick={() => setNewMenuOpen((o) => !o)}
-            className="inline-flex items-center gap-3 px-5 py-3.5 text-sm font-medium rounded-2xl bg-white dark:bg-[#28292A] text-[#1F1F1F] dark:text-[#E3E3E3] shadow-[0_1px_3px_0_rgba(60,64,67,0.3),0_4px_8px_3px_rgba(60,64,67,0.12)] hover:bg-[#EDF2FC] dark:hover:bg-[#333537] transition-colors whitespace-nowrap"
-          >
-            <Plus className="w-5 h-5" />
-            New
-          </button>
+          />
           {newMenuOpen && (
             <div className="absolute left-4 top-16 w-52 z-20 bg-white dark:bg-[#1E1F20] border border-[#E1E5EA] dark:border-[#3C4043] rounded-xl shadow-xl py-1.5">
               <button
@@ -590,13 +596,7 @@ export default function App() {
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
-            <button
-              onClick={() => void logOut()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full border border-[#DADCE0] dark:border-[#3C4043] bg-white dark:bg-[#1E1F20] hover:bg-[#F1F3F4] dark:hover:bg-[#28292A] whitespace-nowrap"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Sign Out</span>
-            </button>
+            <SignOutButton3D onClick={() => void logOut()} />
           </div>
         </header>
 
@@ -615,6 +615,57 @@ export default function App() {
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
+              )}
+
+              {pendingRadarPrompt && (
+                <div className="mx-6 mt-3 px-4 py-3 rounded-xl bg-[#EDF2FC] dark:bg-[#004A77]/35 border border-[#A8C7FA] dark:border-[#0B57D0]/50 text-xs flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Radar className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA] shrink-0" />
+                    <div className="min-w-0">
+                      <p className="font-medium text-[#041E49] dark:text-[#D3E3FD] truncate">
+                        {pendingRadarPrompt.isNewVersion
+                          ? `New version of ${pendingRadarPrompt.name} (v${pendingRadarPrompt.versionNumber}) uploaded`
+                          : `Scan ${pendingRadarPrompt.name} for tasks & deadlines?`}
+                      </p>
+                      <p className="text-[11px] text-[#444746] dark:text-[#C4C7C5]">
+                        {pendingRadarPrompt.isNewVersion
+                          ? 'Re-scan in AI Action Radar to see added, removed, or moved deadlines.'
+                          : 'AI Action Radar extracts deadlines, assignments, and meetings with your confirmation.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRadarTargetFileId(pendingRadarPrompt.id);
+                        setPendingRadarPrompt(null);
+                        setSelectedFileId(null);
+                        setSection('radar');
+                      }}
+                      className="px-3.5 py-1.5 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] text-white font-medium whitespace-nowrap"
+                    >
+                      {pendingRadarPrompt.isNewVersion ? 'Re-Scan & Diff' : 'Analyze with Radar'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingRadarPrompt(null)}
+                      className="p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5F6368]"
+                      aria-label="Dismiss scan prompt"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {section === 'radar' && (
+                <ActionRadarView
+                  initialScanFileId={radarTargetFileId}
+                  onClearInitialScan={() => setRadarTargetFileId(null)}
+                  onOpenSource={(target) => setSourceViewerTarget(target)}
+                  onNotify={showToast}
+                />
               )}
 
               {section === 'graph' && (
@@ -1039,6 +1090,11 @@ export default function App() {
                   setUploadTargetFile(target);
                   setUploadOpen(true);
                 }}
+                onAnalyzeWithRadar={(fileId) => {
+                  setRadarTargetFileId(fileId);
+                  setSelectedFileId(null);
+                  setSection('radar');
+                }}
               />
             )}
           </div>
@@ -1054,8 +1110,18 @@ export default function App() {
           setUploadOpen(false);
           setUploadTargetFile(null);
         }}
-        onUploaded={(msg) => {
+        onUploaded={(msg, uploaded) => {
           showToast(msg);
+          if (
+            uploaded &&
+            !uploaded.isEncrypted &&
+            (uploaded.mimeType === 'application/pdf' ||
+              uploaded.mimeType.startsWith('text/') ||
+              uploaded.mimeType === 'application/json' ||
+              /\.(pdf|md|txt|csv|json)$/i.test(uploaded.name))
+          ) {
+            setPendingRadarPrompt(uploaded);
+          }
           void loadWorkspace();
         }}
       />
@@ -1113,6 +1179,12 @@ export default function App() {
         }}
         onNewFolder={() => setFolderModalOpen(true)}
         onToggleTheme={() => setDarkMode((d) => !d)}
+      />
+
+      {/* Authenticated PDF / Document Source Viewer Modal */}
+      <SourceViewerModal
+        target={sourceViewerTarget}
+        onClose={() => setSourceViewerTarget(null)}
       />
     </div>
   );
